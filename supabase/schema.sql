@@ -1401,3 +1401,48 @@ grant execute on function public.consume_ai_quota(int, int) to authenticated;
 grant execute on function public.get_db_size_bytes() to authenticated;
 grant execute on function public.get_admin_overview() to authenticated;
 grant execute on function public.get_student_analytics() to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 11. EXPLICIT SCHEMA & TABLE GRANTS (for newer Supabase strict defaults)
+-- Row Level Security (RLS) still strictly enforces per-row access control.
+-- ----------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+
+grant select on public.exams, public.subjects, public.topics to anon;
+
+grant select, insert, update, delete on
+  public.profiles,
+  public.exams,
+  public.subjects,
+  public.topics,
+  public.questions,
+  public.question_answers,
+  public.tests,
+  public.test_questions,
+  public.attempts,
+  public.attempt_answers,
+  public.materials,
+  public.material_reads,
+  public.current_affairs,
+  public.job_updates,
+  public.bookmarks,
+  public.notes,
+  public.revision_cards,
+  public.daily_activity,
+  public.plan_tasks,
+  public.ai_usage,
+  public.ai_cache,
+  public.ai_threads,
+  public.ai_messages,
+  public.content_reports,
+  public.admin_audit
+to authenticated;
+
+grant usage, select on all sequences in schema public to authenticated;
+
+revoke all on public.question_answers, public.profiles, public.attempts, public.attempt_answers, public.ai_usage, public.ai_cache, public.ai_threads, public.ai_messages, public.admin_audit, public.content_reports from anon;
+
