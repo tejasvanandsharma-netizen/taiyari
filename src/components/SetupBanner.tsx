@@ -53,23 +53,35 @@ export function SetupBanner({ status }: { status: SetupStatus }) {
           </div>
         )}
 
-        <div className="text-sm text-slate-700 space-y-1.5 mb-6 border-t border-slate-100 pt-4">
+        <div className="text-sm text-slate-700 space-y-2 mb-6 border-t border-slate-100 pt-4">
           <div className="font-semibold text-slate-900 mb-2">Quick checklist (from SETUP.md)</div>
           <p className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            Create a free Supabase project and copy URL + anon/publishable key into <code className="bg-slate-100 px-1 rounded text-xs">.env.local</code>
+            <span>
+              Create a free Supabase project and copy URL + anon/publishable key into{" "}
+              <code className="bg-slate-100 px-1 rounded text-xs">.env.local</code>
+            </span>
           </p>
           <p className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            Run <code className="bg-slate-100 px-1 rounded text-xs">supabase/schema.sql</code> then <code className="bg-slate-100 px-1 rounded text-xs">supabase/seed.sql</code> in SQL Editor
+            <span>
+              Run <code className="bg-slate-100 px-1 rounded text-xs">supabase/schema.sql</code>{" "}
+              then <code className="bg-slate-100 px-1 rounded text-xs">supabase/seed.sql</code> in SQL Editor
+            </span>
           </p>
           <p className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            Enable Email auth + Custom SMTP + OTP templates from <code className="bg-slate-100 px-1 rounded text-xs">supabase/email-templates/</code>
+            <span>
+              Enable Email auth + Custom SMTP + OTP templates from{" "}
+              <code className="bg-slate-100 px-1 rounded text-xs">supabase/email-templates/</code>
+            </span>
           </p>
           <p className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            Add a free <code className="bg-slate-100 px-1 rounded text-xs">GEMINI_API_KEY</code> from Google AI Studio for the AI tutor
+            <span>
+              Add a free <code className="bg-slate-100 px-1 rounded text-xs">GEMINI_API_KEY</code>{" "}
+              from Google AI Studio for the AI tutor
+            </span>
           </p>
         </div>
 
