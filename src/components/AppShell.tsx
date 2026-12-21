@@ -299,42 +299,44 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
-      <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white border-t border-slate-200 grid grid-cols-5"
-        aria-label="Mobile navigation"
-      >
-        {[
-          { href: "/dashboard", icon: Home, label: t("nav", "home", lang) },
-          { href: "/practice", icon: PenTool, label: t("nav", "practice", lang) },
-          { href: "/tests", icon: ClipboardList, label: t("nav", "tests", lang) },
-          { href: "/tutor", icon: Sparkles, label: t("nav", "tutor", lang) },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex flex-col items-center justify-center gap-0.5 text-[11px]",
-                active ? "text-[#1d4ed8] font-medium" : "text-slate-600",
-              )}
-            >
-              <Icon className="w-5 h-5" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setMoreOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 text-[11px] text-slate-600"
+      {/* Mobile Bottom Tab Bar (wrapped so lg:hidden never conflicts with grid display) */}
+      <div className="lg:hidden">
+        <nav
+          className="fixed bottom-0 inset-x-0 z-30 h-16 bg-white border-t border-slate-200 grid grid-cols-5"
+          aria-label="Mobile navigation"
         >
-          <Menu className="w-5 h-5" />
-          <span>{t("nav", "more", lang)}</span>
-        </button>
-      </nav>
+          {[
+            { href: "/dashboard", icon: Home, label: t("nav", "home", lang) },
+            { href: "/practice", icon: PenTool, label: t("nav", "practice", lang) },
+            { href: "/tests", icon: ClipboardList, label: t("nav", "tests", lang) },
+            { href: "/tutor", icon: Sparkles, label: t("nav", "tutor", lang) },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 text-[11px]",
+                  active ? "text-[#1d4ed8] font-medium" : "text-slate-600",
+                )}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 text-[11px] text-slate-600"
+          >
+            <Menu className="w-5 h-5" />
+            <span>{t("nav", "more", lang)}</span>
+          </button>
+        </nav>
+      </div>
 
       {/* Mobile More Drawer */}
       {moreOpen && (

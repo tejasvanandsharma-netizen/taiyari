@@ -1165,7 +1165,7 @@ begin
     raise exception 'Authentication required';
   end if;
 
-  select coalesce(count, 0) into v_user_used
+  select coalesce(max(count), 0) into v_user_used
   from public.ai_usage
   where user_id = v_uid and day = current_date;
 
@@ -1208,7 +1208,7 @@ begin
   from public.ai_usage
   where day = current_date;
 
-  select coalesce(count, 0) into v_user_used
+  select coalesce(max(count), 0) into v_user_used
   from public.ai_usage
   where user_id = v_uid and day = current_date;
 

@@ -112,7 +112,7 @@ export default async function DashboardPage() {
       actRows.filter((r) => (r.questions_answered ?? 0) > 0).map((r) => r.day),
     );
     if (quotaRes.data && typeof quotaRes.data.remaining === "number") {
-      aiRemaining = quotaRes.data.remaining;
+      aiRemaining = Math.max(0, Math.min(aiCfg.userDailyLimit, quotaRes.data.remaining));
     }
     if (unfinishedRes.data) lastAttempt = unfinishedRes.data;
     if (analyticsRes.data?.by_topic && Array.isArray(analyticsRes.data.by_topic)) {
@@ -178,7 +178,10 @@ export default async function DashboardPage() {
             {lang === "hi" ? "लगातार दिन" : "Study streak"}
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
-            {streak} <span className="text-sm font-normal text-slate-500">{lang === "hi" ? "दिन" : "days"}</span>
+            {streak}{" "}
+            <span className="text-sm font-normal text-slate-500">
+              {lang === "hi" ? "दिन" : streak === 1 ? "day" : "days"}
+            </span>
           </div>
         </div>
 

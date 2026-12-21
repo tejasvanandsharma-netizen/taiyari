@@ -37,7 +37,7 @@ export default async function TutorPage({
     ]);
 
     if (typeof qRes.data?.remaining === "number") {
-      remaining = qRes.data.remaining;
+      remaining = Math.max(0, Math.min(aiCfg.userDailyLimit, qRes.data.remaining));
     }
 
     if (tRes.data?.id && !sp.q) {

@@ -29,7 +29,9 @@ export default async function WritingPage() {
       }),
     ]);
     prompts = (pRes.data ?? []) as Question[];
-    if (typeof qRes.data?.remaining === "number") remaining = qRes.data.remaining;
+    if (typeof qRes.data?.remaining === "number") {
+      remaining = Math.max(0, Math.min(aiCfg.userDailyLimit, qRes.data.remaining));
+    }
   }
 
   return (
