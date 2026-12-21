@@ -1,0 +1,29 @@
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    # Runs every 3 days at 04:17 UTC to prevent Supabase Free tier pausing (7-day inactivity)
+    - cron: "17 4 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/health
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "SITE_URL secret is not set. Skipping health ping."
+            exit 0
+          fi
+          TARGET="${SITE_URL%/}/api/health"
+          echo "Pinging $TARGET"
+          HTTP_STATUS=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 20 "$TARGET")
+          echo "HTTP $HTTP_STATUS"
+          cat /tmp/health.json || true
+          echo ""
+          if [ "$HTTP_STATUS" -ge 400 ]; then
+            exit 1
+          fi
