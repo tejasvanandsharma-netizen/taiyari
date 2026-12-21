@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { createClient, getAuthContext } from "@/lib/supabase/server";
+import { TestsListClient } from "@/components/TestsListClient";
+import { t } from "@/lib/i18n";
+import type { Lang, TestSummary } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function TestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ exam?: string; kind?: string; start?: string }>;
+}) {
+  const sp = await searchParams;
+  const { userId, profile } = await getAuthContext();
+  const lang: Lang = profile?.preferred_lang === "hi" ? "hi" : "en";
+  const supabase = await createClient();
+
+  let tests: TestSummary[] = [];
+  let recentAttempts: Array<{
+    id: string;
+    mode: string;
+    score: number;
+    max_score: number;
+    submitted_at: string;
+  }> = [];
+
+  if (supabase) {
+    let query = supabase
+      .from("tests")
+      .select("*")
+      .eq("status", "published")
+      .order("created_at", { ascending: false });
+    if (sp.exam) query = query.eq("exam_id", sp.exam);
+    if (sp.kind) query = query.eq("kind", sp.kind);
+    const { data } = await query;
+    tests = (data ?? []) as TestSummary[];
+
+    if (userId) {
+      const { data: atts } = await supabase
+        .from("attempts")
+        .select("id, mode, score, max_score, submitted_at")
+        .eq("user_id", userId)
+        .not("test_id", "is", null)
+        .not("submitted_at", "is", null)
+        .order("submitted_at", { ascending: false })
+        .limit(5);
+      recentAttempts = atts ?? [];
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">{t("nav", "tests", lang)}</h1>
+        <p className="text-sm text-slate-600 mt-0.5">
+          Mock, sectional, daily quiz, and Virtual Exam simulation with server-authoritative timing.
+        </p>
+      </div>
+
+      <TestsListClient tests={tests} lang={lang} initialStartId={sp.start} />
+
+      {recentAttempts.length > 0 && (
+        <section className="space-y-3 pt-2">
+          <h2 className="text-base font-semibold text-slate-900">Recent Completed Tests</h2>
+          <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+            {recentAttempts.map((a) => (
+              <div key={a.id} className="p-3.5 flex items-center justify-between gap-3 text-sm">
+                <div>
+                  <span className="font-medium capitalize text-slate-900">{a.mode}</span>
+                  <span className="text-xs text-slate-500 ml-2">
+                    {new Date(a.submitted_at).toLocaleDateString()}
+                  </span>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="font-semibold tabular-nums text-slate-900">
+                    {a.score} / {a.max_score}
+                  </span>
+                  <Link href={`/tests/result/${a.id}`} className="text-xs text-[#1d4ed8] font-medium hover:underline">
+                    View result
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
