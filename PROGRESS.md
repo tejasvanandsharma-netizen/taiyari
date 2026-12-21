@@ -13,6 +13,14 @@
 ## What Is Done
 - Full end-to-end free-tier architecture built cleanly with zero paid services or licences.
 - Missing environment variables safely show the friendly `/setup` screen (no crashes).
+- **Live Supabase & Gemini connected and verified (2026-12-22):**
+  - `.env.local` configured (gitignored) with Supabase URL (base URL, no `/rest/v1/`), publishable/anon key, service-role secret key, and `GEMINI_API_KEY` (`gemini-3.5-flash-lite => OK`).
+  - `schema.sql`, `seed.sql`, and `grants-fix.sql` executed on live Supabase project.
+  - `/api/health` returns `200 OK` (`{"ok":true,"status":"healthy"}`).
+  - RLS & security verified live: anon blocked (`401`) from sensitive tables, student sees `0` rows on `question_answers`, role escalation to `admin` blocked by DB trigger.
+  - Full live browser QA pass completed (0 console errors): **10/10 student flows** (including CBT mock test scoring & live Gemini AI tutor streaming) + **10/10 admin console pages**.
+  - Fixed during live QA (`e3a911b`, `4640f67`): SetupBanner inline code wrap, `/forgot-password` label, `get_ai_quota` / `consume_ai_quota` NULL handling (`supabase/quota-fix.sql`), mobile bottom nav hidden on desktop (`1280px`), streak singularization (`1 day`).
+  - Temporary QA accounts deleted cleanly; `vitest` (13/13), `eslint` (0 errors), `tsc --noEmit` (0 errors), and `next build` all pass.
 - Security invariants enforced in SQL + server code:
   - `question_answers` has zero student SELECT access; evaluated only in security-definer RPCs.
   - `profiles.role` cannot be modified by non-admins (DB trigger).
@@ -20,11 +28,12 @@
   - `GEMINI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are strictly server-only.
 - Minimal honest seed data (`Sample (original)`, `CC0-1.0`); zero fabricated news, vacancies, notifications, or fake PYQs.
 
-## What Is Next (Human-Only Setup — see `SETUP.md`)
-1. Create a free Supabase project, paste env vars into `.env.local`, run `supabase/schema.sql` then `supabase/seed.sql`.
-2. Configure Email auth + Custom SMTP (Gmail App Password or Brevo) + OTP templates from `supabase/email-templates/`.
-3. Sign up once and promote yourself to admin using the SQL snippet in `SETUP.md`.
-4. Add a free `GEMINI_API_KEY` from Google AI Studio and deploy to Vercel Hobby with `SITE_URL` GitHub Actions secret for the keep-alive cron.
+## What Is Next (Resume Here Tomorrow)
+1. Run `supabase/quota-fix.sql` in Supabase SQL Editor (10 seconds — fixes DB-side `get_ai_quota` when no row exists for today).
+2. Start dev server (`npm run dev`), sign up with your real email at `http://localhost:3000/signup` to test your Custom SMTP + 6-digit OTP email live.
+3. Promote your account to admin using the SQL snippet in `SETUP.md`.
+4. Rotate Supabase secret key & Gemini API key before public launch (since they were shared in chat).
+5. Push repo to GitHub, deploy to Vercel Hobby (free) with env vars, and add GitHub Actions secret `SITE_URL` for the 3-day keep-alive cron.
 
 ## Known Notes / Deferred for v2
 - Interactive code editor / execution (`code_practice`) is reserved as a schema enum + UI notice only (non-goal for v1).
