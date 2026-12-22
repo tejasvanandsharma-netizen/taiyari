@@ -28,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${devanagari.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${devanagari.variable}`}>
       <body className="font-sans antialiased bg-[#f8f9fa] text-[#1e293b] min-h-screen">
         {children}
       </body>

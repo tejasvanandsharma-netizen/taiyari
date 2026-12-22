@@ -39,7 +39,8 @@ Supabase's built-in email server sends only **2 emails/hour** and only to team m
 1. Go to **Authentication → Providers → Email**:
    - Enable **Email**
    - Turn **Confirm email** **ON**
-2. Go to **Authentication → Sign In / Providers** (or **Settings → Auth**):
+2. Go to **Authentication → Sign In / Providers → Email** (or **Settings → Auth**):
+   - Set **Email OTP length** to `6` *(newer Supabase projects default to 8 digits)*.
    - Set **Email OTP expiry** to `600` seconds (10 minutes) or less.
    - Set **Minimum password length** to `8`.
 3. Go to **Authentication → URL Configuration**:
