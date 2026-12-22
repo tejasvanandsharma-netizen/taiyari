@@ -55,7 +55,13 @@ export default function SignupPage() {
         },
       });
       if (err) {
-        setError(err.message);
+        if (/error sending confirmation email/i.test(err.message)) {
+          setError(
+            "Verification email could not be sent right now (SMTP error). Admin: check Supabase → Logs → Auth and verify Custom SMTP host, port, username, and App/SMTP password.",
+          );
+        } else {
+          setError(err.message);
+        }
       } else {
         setStep("otp");
         setCooldown(60);
@@ -86,7 +92,13 @@ export default function SignupPage() {
         type: "signup",
       });
       if (err) {
-        setError(err.message);
+        if (/error sending confirmation email/i.test(err.message)) {
+          setError(
+            "Verification email could not be sent right now (SMTP error). Admin: check Supabase → Logs → Auth and verify Custom SMTP host, port, username, and App/SMTP password.",
+          );
+        } else {
+          setError(err.message);
+        }
       } else {
         router.push("/onboarding");
         router.refresh();
@@ -109,7 +121,13 @@ export default function SignupPage() {
         email,
       });
       if (err) {
-        setError(err.message);
+        if (/error sending confirmation email/i.test(err.message)) {
+          setError(
+            "Verification email could not be sent right now (SMTP error). Admin: check Supabase → Logs → Auth and verify Custom SMTP host, port, username, and App/SMTP password.",
+          );
+        } else {
+          setError(err.message);
+        }
       } else {
         setCooldown(60);
         setInfo("A new 6-digit code has been sent.");
