@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     "Completely free, ad-free exam preparation platform for Indian government and private-track aspirants.",
   // Tells Dark Reader extension not to mutate <svg>/DOM since the app has its own native Dark Mode
   other: {
-    "darkreader-lock": "",
+    "darkreader-lock": "true",
   },
 };
 
