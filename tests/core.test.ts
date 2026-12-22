@@ -9,7 +9,9 @@ import {
   isFillBlankCorrect,
   normalizeBlank,
   parseCsv,
+  parsePlainTextQuestions,
   safeCsvCell,
+  shuffleArray,
   validatePasswordStrength,
   bulkQuestionRowSchema,
 } from "@/lib/utils";
@@ -153,5 +155,25 @@ describe("auth, password, AI validators & error classifiers", () => {
     expect(isQuotaError(new Error("429 RESOURCE_EXHAUSTED"))).toBe(true);
     expect(isQuotaError(new Error("404 model not found"))).toBe(false);
     expect(isModelUnavailableError(new Error("404 model not found"))).toBe(true);
+  });
+
+  it("shuffles deterministically with a seed without mutating input", () => {
+    const src = [1, 2, 3, 4, 5, 6, 7, 8];
+    const a = shuffleArray(src, "attempt-1");
+    const b = shuffleArray(src, "attempt-1");
+    const c = shuffleArray(src, "attempt-2");
+    expect(src).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(a).toEqual(b);
+    expect(a).not.toEqual(c);
+  });
+
+  it("parses plain-text copy-pasted MCQs without CSV/JSON", () => {
+    const raw = `1. Capital of India?\nA) Mumbai\nB) New Delhi\nC) Kolkata\nD) Chennai\nAnswer: B\nExplanation: New Delhi is the capital.\n\n2. 10 + 15 = ?\nA) 20\nB) 25\nC) 30\nD) 35\nAnswer: B`;
+    const parsed = parsePlainTextQuestions(raw);
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0].body_en).toBe("Capital of India?");
+    expect(parsed[0].correct_option).toBe("b");
+    expect(parsed[0].explanation_en).toBe("New Delhi is the capital.");
+    expect(parsed[1].option_b).toBe("25");
   });
 });

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { createClient, getAuthContext } from "@/lib/supabase/server";
 import { TestsListClient, type TestWithCount } from "@/components/TestsListClient";
+import { DynamicTestBuilder } from "@/components/DynamicTestBuilder";
 import { t } from "@/lib/i18n";
-import type { Lang, TestSummary, Track } from "@/lib/types";
+import type { Lang, Subject, TestSummary, Topic, Track } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ export default async function TestsPage({
   const supabase = await createClient();
 
   let tests: TestWithCount[] = [];
+  let subjects: Subject[] = [];
+  let topics: Topic[] = [];
   let recentAttempts: Array<{
     id: string;
     mode: string;
@@ -32,6 +35,7 @@ export default async function TestsPage({
   }> = [];
 
   if (supabase) {
+    const allowedTracks = Array.from(new Set([...tracks, "shared"]));
     let query = supabase
       .from("tests")
       .select("*, test_questions(count)")
@@ -39,7 +43,14 @@ export default async function TestsPage({
       .order("created_at", { ascending: false });
     if (sp.exam) query = query.eq("exam_id", sp.exam);
     if (sp.kind) query = query.eq("kind", sp.kind);
-    const { data } = await query;
+    const [{ data }, sRes, tRes] = await Promise.all([
+      query,
+      supabase.from("subjects").select("*").in("track", allowedTracks).order("position"),
+      supabase.from("topics").select("*").order("position"),
+    ]);
+    subjects = (sRes.data ?? []) as Subject[];
+    const allowedSubIds = new Set(subjects.map((s) => s.id));
+    topics = ((tRes.data ?? []) as Topic[]).filter((tp) => allowedSubIds.has(tp.subject_id));
 
     const rawTests = (data ?? []) as Array<
       TestSummary & { test_questions?: Array<{ count: number }> }
@@ -79,7 +90,12 @@ export default async function TestsPage({
         </p>
       </div>
 
-      <TestsListClient tests={tests} lang={lang} initialStartId={sp.start} />
+      <DynamicTestBuilder subjects={subjects} topics={topics} lang={lang} />
+
+      <div className="space-y-3">
+        <h2 className="text-base font-semibold text-slate-900">Structured Mock &amp; Sectional Tests</h2>
+        <TestsListClient tests={tests} lang={lang} initialStartId={sp.start} />
+      </div>
 
       {recentAttempts.length > 0 && (
         <section className="space-y-3 pt-2">

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Clock, Flag, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { t, tr } from "@/lib/i18n";
-import { formatDuration } from "@/lib/utils";
+import { formatDuration, shuffleArray } from "@/lib/utils";
 import type { AttemptQuestion, Lang, QuestionResponse } from "@/lib/types";
 import { MarkdownView } from "./MarkdownView";
 import { CodeBlock } from "./CodeBlock";
@@ -34,7 +34,27 @@ export function CbtEngine({
   lang: Lang;
 }) {
   const router = useRouter();
-  const [questions] = useState<AttemptQuestion[]>(initialQuestions);
+  // Seeded per-attempt shuffle inside each section: fresh order on every new attempt,
+  // stable order if the student refreshes mid-attempt.
+  const [questions] = useState<AttemptQuestion[]>(() => {
+    const grouped = new Map<string, AttemptQuestion[]>();
+    for (const q of initialQuestions) {
+      const list = grouped.get(q.section) ?? [];
+      list.push({
+        ...q,
+        options:
+          q.type === "mcq" && Array.isArray(q.options)
+            ? shuffleArray(q.options, `${attemptId}:opt:${q.id}`)
+            : q.options,
+      });
+      grouped.set(q.section, list);
+    }
+    const result: AttemptQuestion[] = [];
+    for (const [sec, list] of grouped.entries()) {
+      result.push(...shuffleArray(list, `${attemptId}:sec:${sec}`));
+    }
+    return result;
+  });
   const [currentIdx, setCurrentIdx] = useState(0);
   const [viewLang, setViewLang] = useState<Lang>(lang);
   const [confirmSubmit, setConfirmSubmit] = useState(false);

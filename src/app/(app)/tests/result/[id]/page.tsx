@@ -87,12 +87,20 @@ export default async function TestResultPage({
           </Link>
           <h1 className="text-2xl font-bold text-slate-900 mt-1">Test Result Summary</h1>
         </div>
-        <Link
-          href="/practice?mode=revision"
-          className="px-4 py-2 rounded-xl bg-[#1d4ed8] text-white text-sm font-medium hover:bg-[#1e40af]"
-        >
-          Revise weak cards
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/tests"
+            className="px-4 py-2 rounded-xl border border-[#1d4ed8] text-[#1d4ed8] text-sm font-medium hover:bg-[#eff6ff]"
+          >
+            Fresh Random Re-attempt
+          </Link>
+          <Link
+            href="/practice?mode=revision"
+            className="px-4 py-2 rounded-xl bg-[#1d4ed8] text-white text-sm font-medium hover:bg-[#1e40af]"
+          >
+            Revise weak cards
+          </Link>
+        </div>
       </div>
 
       {/* Score Overview */}

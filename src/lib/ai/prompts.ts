@@ -32,9 +32,18 @@ export function buildDraftQuestionsPrompt(params: {
   type: "mcq" | "fill_blank" | "subjective";
   count: number;
   difficulty: number;
-  sourceText: string;
+  sourceText?: string;
+  subjectName?: string;
+  topicName?: string;
 }): string {
-  return `Generate exactly ${params.count} original ${params.type} practice question(s) at difficulty ${params.difficulty}/3 based ONLY on the source text below.
+  const hasNotes = Boolean(params.sourceText && params.sourceText.trim().length >= 10);
+  const scope = hasNotes
+    ? `based ONLY on the source text below:\n${params.sourceText!.trim()}`
+    : `for competitive exam preparation on Subject: "${params.subjectName || "General"}"${
+        params.topicName ? `, Chapter/Topic: "${params.topicName}"` : ""
+      }. Make every question conceptually accurate, self-contained, and varied.`;
+
+  return `Generate exactly ${params.count} original ${params.type} practice question(s) at difficulty ${params.difficulty}/3 ${scope}
 Return strictly valid JSON matching this shape:
 {
   "questions": [
@@ -52,11 +61,9 @@ Return strictly valid JSON matching this shape:
   ]
 }
 Rules:
-- For MCQ, provide 4 options (a, b, c, d) and set correct_option_id.
+- For MCQ, provide 4 options (a, b, c, d) and set correct_option_id accurately.
+- Double-check all calculations and factual answers before returning.
 - For fill_blank, leave options empty and populate accepted_blanks.
 - For subjective, leave options and accepted_blanks empty and populate model_answer_en / model_answer_hi.
-- Do not fabricate facts outside the source text. Do not claim any question is from a past exam.
-
-Source text:
-${params.sourceText}`;
+- Never claim any question is from a past exam or invent news/vacancies.`;
 }

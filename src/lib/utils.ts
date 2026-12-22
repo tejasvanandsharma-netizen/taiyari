@@ -290,3 +290,104 @@ export function validatePasswordStrength(password: string): {
   if (score <= 2) return { valid: true, label: "fair", score };
   return { valid: true, label: "strong", score };
 }
+
+/**
+ * Deterministic string hash -> seeded PRNG (mulberry32) so a CBT attempt
+ * keeps its shuffled order across page refreshes, while every new attempt
+ * gets a fresh random order.
+ */
+function seededRandom(seed: string): () => number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h += 0x6d2b79f5;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function shuffleArray<T>(items: T[], seed?: string): T[] {
+  const arr = items.slice();
+  const rng = seed ? seededRandom(seed) : Math.random;
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+export interface ParsedPlainQuestion {
+  body_en: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  correct_option: "a" | "b" | "c" | "d";
+  explanation_en: string;
+}
+
+/**
+ * Parses normal copy-pasted plain-text MCQs (zero CSV/JSON formatting needed).
+ * Format per block (separated by blank line or "Q:" / "1."):
+ *   Q: Question text
+ *   A) Option 1
+ *   B) Option 2
+ *   C) Option 3
+ *   D) Option 4
+ *   Answer: B
+ *   Explanation: Optional explanation
+ */
+export function parsePlainTextQuestions(input: string): ParsedPlainQuestion[] {
+  const normalized = input.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return [];
+
+  const blocks = normalized
+    .split(/\n(?=(?:Q(?:uestion)?\s*\d*[:.)]|\d+[.)]\s))/i)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  const results: ParsedPlainQuestion[] = [];
+  for (const block of blocks) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length < 3) continue;
+
+    let body = "";
+    const opts: Record<string, string> = {};
+    let answer = "";
+    let exp = "";
+
+    for (const line of lines) {
+      const optMatch = /^[\(\[]?([a-dA-D])[\)\].:-]\s*(.+)$/.exec(line);
+      const ansMatch = /^(?:ans(?:wer)?|correct(?:\s+option)?)\s*[:=-]\s*[\(\[]?([a-dA-D])/i.exec(line);
+      const expMatch = /^(?:exp(?:lanation)?|sol(?:ution)?)\s*[:=-]\s*(.+)$/i.exec(line);
+
+      if (ansMatch) {
+        answer = ansMatch[1].toLowerCase();
+      } else if (expMatch) {
+        exp = expMatch[1].trim();
+      } else if (optMatch && body) {
+        opts[optMatch[1].toLowerCase()] = optMatch[2].trim();
+      } else {
+        const cleaned = line.replace(/^(?:Q(?:uestion)?\s*\d*[:.)]\s*|\d+[.)]\s+)/i, "").trim();
+        body = body ? `${body} ${cleaned}` : cleaned;
+      }
+    }
+
+    if (body && opts.a && opts.b && ["a", "b", "c", "d"].includes(answer)) {
+      results.push({
+        body_en: body,
+        option_a: opts.a,
+        option_b: opts.b,
+        option_c: opts.c ?? "",
+        option_d: opts.d ?? "",
+        correct_option: answer as "a" | "b" | "c" | "d",
+        explanation_en: exp,
+      });
+    }
+  }
+  return results;
+}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bookmark, CheckCircle2, XCircle, Sparkles, ArrowRight, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { t, tr } from "@/lib/i18n";
+import { shuffleArray } from "@/lib/utils";
 import type { CheckAnswerResult, Lang, Question, Subject, Topic } from "@/lib/types";
 import { MarkdownView } from "./MarkdownView";
 import { CodeBlock } from "./CodeBlock";
@@ -93,7 +94,7 @@ export function PracticeClient({
           .select("*")
           .eq("status", "published")
           .in("type", ["mcq", "fill_blank"])
-          .limit(count);
+          .limit(100);
         if (subjectId) query = query.eq("subject_id", subjectId);
         if (topicId) query = query.eq("topic_id", topicId);
         if (difficulty) query = query.eq("difficulty", Number(difficulty));
@@ -104,7 +105,14 @@ export function PracticeClient({
         } else if (!qs || qs.length === 0) {
           setError("No published questions match those filters yet.");
         } else {
-          setSession(qs as Question[]);
+          // Randomize both question order and MCQ option order every session
+          const picked = shuffleArray(qs as Question[])
+            .slice(0, count)
+            .map((q) => ({
+              ...q,
+              options: q.type === "mcq" && Array.isArray(q.options) ? shuffleArray(q.options) : q.options,
+            }));
+          setSession(picked);
         }
       }
 

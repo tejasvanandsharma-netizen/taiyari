@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { ContentStatus, Subject } from "@/lib/types";
 import { tr } from "@/lib/i18n";
@@ -36,6 +37,32 @@ export function AdminSimpleCrud({
   const [status, setStatus] = useState<ContentStatus>("draft");
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPdf(true);
+    setErr(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload-pdf", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(data.error ?? "PDF upload failed.");
+      } else {
+        setUrl(data.url);
+        setSubKind("link");
+        if (!titleEn.trim()) setTitleEn(file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "));
+        setMsg(`PDF uploaded (${(data.sizeBytes / (1024 * 1024)).toFixed(1)} MB). Add Source/Licence and click Save.`);
+      }
+    } catch {
+      setErr("Network error while uploading PDF.");
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,6 +241,14 @@ export function AdminSimpleCrud({
           placeholder={kind === "job_updates" ? "Organisation name" : "Description / Markdown body"}
           className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
+
+        {kind === "materials" && (
+          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-dashed border-[#1d4ed8] bg-[#eff6ff] text-[#1d4ed8] text-xs font-medium cursor-pointer hover:opacity-90 w-fit">
+            <Upload className="w-3.5 h-3.5" />
+            {uploadingPdf ? "Uploading PDF..." : "Upload PDF from device (max 25 MB, free Storage)"}
+            <input type="file" accept="application/pdf,.pdf" onChange={handlePdfUpload} className="hidden" />
+          </label>
+        )}
 
         {kind !== "tests" && (
           <input

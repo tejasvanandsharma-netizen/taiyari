@@ -45,11 +45,15 @@ export const aiDraftRequestSchema = z.object({
   subjectId: z.string().uuid(),
   topicId: z.string().uuid().optional().nullable(),
   type: z.enum(["mcq", "fill_blank", "subjective"]).default("mcq"),
-  count: z.coerce.number().int().min(1).max(10).default(3),
+  count: z.coerce.number().int().min(1).max(20).default(5),
   difficulty: z.coerce.number().int().min(1).max(3).default(1),
-  sourceText: z.string().min(10).max(8000),
+  sourceText: z.string().max(8000).optional().default(""),
   source: z.string().min(1, "Source attribution is required"),
   licence: z.string().min(1, "Licence is required"),
+  createTest: z.boolean().optional().default(false),
+  testTitle: z.string().max(160).optional().default(""),
+  durationMin: z.coerce.number().int().min(5).max(180).optional().default(15),
+  autoPublish: z.boolean().optional().default(false),
 });
 
 export const reportErrorSchema = z.object({
