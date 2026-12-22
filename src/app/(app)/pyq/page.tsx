@@ -44,11 +44,61 @@ export default async function PyqPage({
       </div>
       {papers.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-600">
-          No verified PYQ papers have been imported yet. We never label sample practice questions as actual past papers.
+          No interactive CBT PYQ papers have been imported into the test engine yet. We never label sample practice questions as actual past papers.
         </div>
       ) : (
         <TestsListClient tests={papers} lang={lang} />
       )}
+
+      <section className="space-y-3 pt-2">
+        <h2 className="text-base font-semibold text-slate-900">
+          {lang === "hi"
+            ? "आधिकारिक निःशुल्क पिछले प्रश्नपत्र (PDF संग्रह)"
+            : "Official Free Previous-Year Paper Archives"}
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[
+            {
+              title: "UPSC Official Previous Question Papers (PDF)",
+              org: "UPSC — CSE, NDA, CDS, IFoS",
+              url: "https://www.upsc.gov.in",
+              hint: "Examinations → Previous Question Papers",
+            },
+            {
+              title: "SSC Official Portal (Answer Keys & Notices)",
+              org: "Staff Selection Commission",
+              url: "https://ssc.gov.in",
+              hint: "Official syllabus & tentative/final keys",
+            },
+            {
+              title: "NTA Official Free Mock Tests & Prep",
+              org: "National Testing Agency",
+              url: "https://nta.ac.in",
+              hint: "Official CBT practice resources",
+            },
+            {
+              title: "NDLI Competitive Exam Repository",
+              org: "Ministry of Education / IIT Kharagpur",
+              url: "https://ndl.iitkgp.ac.in",
+              hint: "Free solved papers & textbooks",
+            },
+          ].map((item) => (
+            <a
+              key={item.url}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white border border-slate-200 rounded-xl p-4 hover:border-[#1d4ed8] transition-colors space-y-1"
+            >
+              <div className="text-sm font-semibold text-slate-900">{item.title}</div>
+              <div className="text-xs text-slate-600">{item.org}</div>
+              <div className="text-[11px] text-[#1d4ed8]">
+                {item.hint} · {t("common", "externalSite", lang)} ↗
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
