@@ -63,7 +63,7 @@ export function CbtEngine({
 
   const [answers, setAnswers] = useState<Record<string, LocalAnswer>>(() => {
     const map: Record<string, LocalAnswer> = {};
-    initialQuestions.forEach((q, idx) => {
+    questions.forEach((q, idx) => {
       map[q.id] = {
         response: q.saved_response,
         marked: Boolean(q.marked_for_review),
