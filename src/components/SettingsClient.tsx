@@ -4,17 +4,49 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { deleteAccountAction } from "@/app/actions";
-import type { Lang, Profile } from "@/lib/types";
+import type { Exam, Lang, Profile, Track } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
-export function SettingsClient({ profile, email }: { profile: Profile; email: string | null }) {
+export function SettingsClient({
+  profile,
+  email,
+  exams = [],
+}: {
+  profile: Profile;
+  email: string | null;
+  exams?: Exam[];
+}) {
   const router = useRouter();
   const [fullName, setFullName] = useState(profile.full_name ?? "");
   const [lang, setLang] = useState<Lang>(profile.preferred_lang === "hi" ? "hi" : "en");
+  const [tracks, setTracks] = useState<Track[]>(
+    Array.isArray(profile.tracks) && profile.tracks.length > 0
+      ? (profile.tracks.filter((x) => x === "government" || x === "private") as Track[])
+      : ["government"],
+  );
+  const [targetExams, setTargetExams] = useState<string[]>(
+    Array.isArray(profile.target_exams) ? profile.target_exams : [],
+  );
   const [examDate, setExamDate] = useState(profile.exam_date ?? "");
   const [dailyHours, setDailyHours] = useState(profile.daily_hours ?? 2);
   const [dailyGoal, setDailyGoal] = useState(profile.daily_goal ?? 30);
   const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
+
+  const toggleTrack = (trk: Track) => {
+    setTracks((prev) => {
+      if (prev.includes(trk)) {
+        return prev.length > 1 ? prev.filter((x) => x !== trk) : prev;
+      }
+      return [...prev, trk];
+    });
+  };
+
+  const toggleExam = (slug: string) => {
+    setTargetExams((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
+    );
+  };
 
   const [newPassword, setNewPassword] = useState("");
   const [pwMsg, setPwMsg] = useState<string | null>(null);
@@ -34,6 +66,8 @@ export function SettingsClient({ profile, email }: { profile: Profile; email: st
       .update({
         full_name: fullName.trim(),
         preferred_lang: lang,
+        tracks,
+        target_exams: targetExams,
         exam_date: examDate || null,
         daily_hours: dailyHours,
         daily_goal: dailyGoal,
@@ -131,6 +165,61 @@ export function SettingsClient({ profile, email }: { profile: Profile; email: st
             />
           </div>
         </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-700 mb-1.5">
+            Active Track(s)
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {(["government", "private"] as Track[]).map((trk) => {
+              const selected = tracks.includes(trk);
+              return (
+                <button
+                  key={trk}
+                  type="button"
+                  onClick={() => toggleTrack(trk)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    selected
+                      ? "bg-[#1d4ed8] text-white border-[#1d4ed8]"
+                      : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  {trk === "government" ? "Government Exams" : "Private / Tech"}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Only the track(s) selected here appear in your sidebar, practice, tests, and library.
+          </p>
+        </div>
+
+        {tracks.includes("government") && exams.length > 0 && (
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              Target Government Exam(s)
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {exams.map((ex) => {
+                const selected = targetExams.includes(ex.slug);
+                return (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => toggleExam(ex.slug)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                      selected
+                        ? "bg-[#eff6ff] text-[#1d4ed8] border-[#1d4ed8]"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    {tr(ex.name, lang)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">Target exam date</label>

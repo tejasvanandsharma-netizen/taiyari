@@ -1,5 +1,5 @@
 import { createClient, getAuthContext } from "@/lib/supabase/server";
-import { TestsListClient } from "@/components/TestsListClient";
+import { TestsListClient, type TestWithCount } from "@/components/TestsListClient";
 import { t } from "@/lib/i18n";
 import type { Lang, TestSummary } from "@/lib/types";
 
@@ -15,17 +15,23 @@ export default async function PyqPage({
   const lang: Lang = profile?.preferred_lang === "hi" ? "hi" : "en";
   const supabase = await createClient();
 
-  let papers: TestSummary[] = [];
+  let papers: TestWithCount[] = [];
   if (supabase) {
     let query = supabase
       .from("tests")
-      .select("*")
+      .select("*, test_questions(count)")
       .eq("kind", "pyq")
       .eq("status", "published")
       .order("year", { ascending: false });
     if (sp.exam) query = query.eq("exam_id", sp.exam);
     const { data } = await query;
-    papers = (data ?? []) as TestSummary[];
+    const raw = (data ?? []) as Array<
+      TestSummary & { test_questions?: Array<{ count: number }> }
+    >;
+    papers = raw.map((item) => ({
+      ...item,
+      question_count: item.test_questions?.[0]?.count ?? 0,
+    }));
   }
 
   return (

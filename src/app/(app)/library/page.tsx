@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookOpen, ExternalLink, FileText } from "lucide-react";
 import { createClient, getAuthContext } from "@/lib/supabase/server";
 import { t, tr } from "@/lib/i18n";
-import type { Lang, Material, Subject } from "@/lib/types";
+import type { Lang, Material, Subject, Track } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,11 @@ export default async function LibraryPage({
   const sp = await searchParams;
   const { userId, profile } = await getAuthContext();
   const lang: Lang = profile?.preferred_lang === "hi" ? "hi" : "en";
+  const tracks: Track[] =
+    Array.isArray(profile?.tracks) && profile.tracks.length > 0
+      ? (profile.tracks as Track[])
+      : ["government"];
+  const allowedTracks = Array.from(new Set([...tracks, "shared"]));
   const supabase = await createClient();
 
   let subjects: Subject[] = [];
@@ -21,8 +26,13 @@ export default async function LibraryPage({
   let readIds = new Set<string>();
 
   if (supabase) {
-    const sRes = await supabase.from("subjects").select("*").order("position");
+    const sRes = await supabase
+      .from("subjects")
+      .select("*")
+      .in("track", allowedTracks)
+      .order("position");
     subjects = (sRes.data ?? []) as Subject[];
+    const allowedSubIds = new Set(subjects.map((s) => s.id));
 
     let mQuery = supabase
       .from("materials")
@@ -31,7 +41,9 @@ export default async function LibraryPage({
       .order("created_at", { ascending: false });
     if (sp.subject) mQuery = mQuery.eq("subject_id", sp.subject);
     const mRes = await mQuery;
-    materials = (mRes.data ?? []) as Material[];
+    materials = ((mRes.data ?? []) as Material[]).filter((m) =>
+      allowedSubIds.has(m.subject_id),
+    );
 
     if (userId) {
       const rRes = await supabase
@@ -47,7 +59,7 @@ export default async function LibraryPage({
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{t("nav", "library", lang)}</h1>
         <p className="text-sm text-slate-600 mt-0.5">
-          Free markdown notes, e-book chapters, and curated external links with visible attribution.
+          Free markdown notes, e-book chapters, and official reference links for your track(s).
         </p>
       </div>
 
@@ -93,9 +105,7 @@ export default async function LibraryPage({
                     {m.kind === "ebook" ? <BookOpen className="w-3 h-3" /> : <FileText className="w-3 h-3" />}
                     {m.kind}
                   </span>
-                  {isRead && (
-                    <span className="text-emerald-700 font-medium">Read</span>
-                  )}
+                  {isRead && <span className="text-emerald-700 font-medium">Read</span>}
                 </div>
                 <h2 className="font-semibold text-slate-900">{tr(m.title, lang)}</h2>
                 <p className="text-xs text-slate-500 mt-1">

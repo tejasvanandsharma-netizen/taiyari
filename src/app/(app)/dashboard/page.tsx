@@ -40,6 +40,11 @@ function computeStreak(days: string[]): number {
 export default async function DashboardPage() {
   const { userId, profile } = await getAuthContext();
   const lang: Lang = profile?.preferred_lang === "hi" ? "hi" : "en";
+  const selectedTracks =
+    Array.isArray(profile?.tracks) && profile.tracks.length > 0
+      ? profile.tracks
+      : ["government"];
+  const wantsGovt = selectedTracks.includes("government");
   const supabase = await createClient();
   const aiCfg = getServerAiConfig();
 
@@ -50,7 +55,7 @@ export default async function DashboardPage() {
   let aiRemaining = aiCfg.userDailyLimit;
   let lastAttempt: { id: string; mode: string; test_id: string | null } | null = null;
   let weakTopics: Array<{ topic_id: string; topic_name: { en?: string; hi?: string }; accuracy: number; attempted: number }> = [];
-  let dailyQuiz: TestSummary | null = null;
+  let dailyQuiz: (TestSummary & { question_count?: number }) | null = null;
   let recentCa: CurrentAffair[] = [];
   let recentJobs: JobUpdate[] = [];
 
@@ -85,7 +90,7 @@ export default async function DashboardPage() {
       supabase.rpc("get_student_analytics"),
       supabase
         .from("tests")
-        .select("*")
+        .select("*, test_questions(count)")
         .eq("kind", "daily_quiz")
         .eq("status", "published")
         .order("created_at", { ascending: false })
@@ -120,7 +125,10 @@ export default async function DashboardPage() {
         .filter((item: { attempted: number; accuracy: number }) => item.attempted >= 1 && item.accuracy < 70)
         .slice(0, 3);
     }
-    if (quizRes.data) dailyQuiz = quizRes.data as TestSummary;
+    if (quizRes.data) {
+      const qData = quizRes.data as TestSummary & { test_questions?: Array<{ count: number }> };
+      dailyQuiz = { ...qData, question_count: qData.test_questions?.[0]?.count ?? 0 };
+    }
     if (caRes.data) recentCa = caRes.data as CurrentAffair[];
     if (jobsRes.data) recentJobs = jobsRes.data as JobUpdate[];
   }
@@ -244,8 +252,8 @@ export default async function DashboardPage() {
               <div>
                 <div className="font-medium text-slate-900">{tr(dailyQuiz.title, lang)}</div>
                 <p className="text-xs text-slate-600 mt-0.5">{tr(dailyQuiz.description, lang)}</p>
-                <div className="text-xs text-slate-500 mt-2">
-                  {dailyQuiz.duration_min} min · {t("common", "source", lang)}: {dailyQuiz.source}
+                <div className="text-xs text-slate-500 mt-2 tabular-nums">
+                  {dailyQuiz.question_count ?? 0} Qs · {dailyQuiz.duration_min} min · {t("common", "source", lang)}: {dailyQuiz.source}
                 </div>
               </div>
               <Link
@@ -305,7 +313,8 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* Bottom grid: Current Affairs + Job Updates */}
+      {/* Bottom grid: Current Affairs + Job Updates (Government track only) */}
+      {wantsGovt && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-3">
@@ -329,8 +338,8 @@ export default async function DashboardPage() {
           ) : (
             <p className="text-sm text-slate-600">
               No curated current affairs yet.{" "}
-              <Link href="/current-affairs" className="text-[#1d4ed8] hover:underline font-medium">
-                Open page
+              <Link href="/newspaper" className="text-[#1d4ed8] hover:underline font-medium">
+                Read daily newspaper
               </Link>
             </p>
           )}
@@ -375,6 +384,7 @@ export default async function DashboardPage() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

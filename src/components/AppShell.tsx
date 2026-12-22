@@ -41,16 +41,18 @@ interface NavItem {
   href: string;
   labelKey: keyof typeof import("@/lib/i18n").UI_STRINGS.nav;
   icon: React.ComponentType<{ className?: string }>;
+  trackOnly?: Track;
 }
 
 const PRIMARY_NAV: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/govt", labelKey: "govt", icon: Landmark },
-  { href: "/private", labelKey: "private", icon: Code2 },
+  { href: "/govt", labelKey: "govt", icon: Landmark, trackOnly: "government" },
+  { href: "/private", labelKey: "private", icon: Code2, trackOnly: "private" },
   { href: "/practice", labelKey: "practice", icon: PenTool },
   { href: "/tests", labelKey: "tests", icon: ClipboardList },
-  { href: "/pyq", labelKey: "pyq", icon: History },
+  { href: "/pyq", labelKey: "pyq", icon: History, trackOnly: "government" },
   { href: "/library", labelKey: "library", icon: BookOpen },
+  { href: "/lectures", labelKey: "lectures", icon: FileText },
   { href: "/tutor", labelKey: "tutor", icon: Sparkles },
 ];
 
@@ -59,9 +61,10 @@ const SECONDARY_NAV: NavItem[] = [
   { href: "/revision", labelKey: "revision", icon: RotateCcw },
   { href: "/bookmarks", labelKey: "bookmarks", icon: Bookmark },
   { href: "/planner", labelKey: "planner", icon: Calendar },
-  { href: "/current-affairs", labelKey: "currentAffairs", icon: Newspaper },
-  { href: "/jobs", labelKey: "jobs", icon: Briefcase },
-  { href: "/writing", labelKey: "writing", icon: FileText },
+  { href: "/current-affairs", labelKey: "currentAffairs", icon: Newspaper, trackOnly: "government" },
+  { href: "/newspaper", labelKey: "newspaper", icon: Newspaper, trackOnly: "government" },
+  { href: "/jobs", labelKey: "jobs", icon: Briefcase, trackOnly: "government" },
+  { href: "/writing", labelKey: "writing", icon: FileText, trackOnly: "government" },
   { href: "/typing", labelKey: "typing", icon: Keyboard },
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
@@ -70,20 +73,23 @@ function SidebarNavLinks({
   pathname,
   lang,
   isAdmin,
+  tracks,
   onNavigate,
 }: {
   pathname: string;
   lang: Lang;
   isAdmin: boolean;
+  tracks: Track[];
   onNavigate?: () => void;
 }) {
   const isActive = (href: string) =>
     pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+  const allowItem = (item: NavItem) => !item.trackOnly || tracks.includes(item.trackOnly);
 
   return (
     <div className="space-y-5">
       <div className="space-y-0.5">
-        {PRIMARY_NAV.map((item) => {
+        {PRIMARY_NAV.filter(allowItem).map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (
@@ -106,7 +112,7 @@ function SidebarNavLinks({
       </div>
 
       <div className="border-t border-slate-200 pt-3 space-y-0.5">
-        {SECONDARY_NAV.map((item) => {
+        {SECONDARY_NAV.filter(allowItem).map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (
@@ -159,8 +165,12 @@ export function AppShell({
   const [isPending, startTransition] = useTransition();
 
   const lang: Lang = profile?.preferred_lang === "hi" ? "hi" : "en";
-  const activeTrack: Track =
-    profile?.tracks?.[0] === "private" ? "private" : "government";
+  const selectedTracks: Track[] =
+    Array.isArray(profile?.tracks) && profile.tracks.length > 0
+      ? (profile.tracks.filter((x) => x === "government" || x === "private") as Track[])
+      : ["government"];
+  const activeTrack: Track = selectedTracks[0] ?? "government";
+  const hasBothTracks = selectedTracks.includes("government") && selectedTracks.includes("private");
   const isAdmin = profile?.role === "admin";
 
   const handleLangToggle = (next: Lang) => {
@@ -195,7 +205,7 @@ export function AppShell({
           </span>
         </div>
         <nav className="flex-1 overflow-y-auto p-3" aria-label="Main navigation">
-          <SidebarNavLinks pathname={pathname} lang={lang} isAdmin={isAdmin} />
+          <SidebarNavLinks pathname={pathname} lang={lang} isAdmin={isAdmin} tracks={selectedTracks} />
         </nav>
         <div className="p-3 border-t border-slate-200">
           <form action={logoutAction}>
@@ -222,39 +232,49 @@ export function AppShell({
               {APP_NAME}
             </Link>
 
-            {/* Track Switch */}
-            <div
-              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
-              role="group"
-              aria-label="Track switcher"
-            >
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleTrackSwitch("government")}
-                className={cn(
-                  "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
-                  activeTrack === "government"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900",
-                )}
+            {/* Track Switch (only when student selected both tracks; otherwise show active track badge) */}
+            {hasBothTracks ? (
+              <div
+                className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+                role="group"
+                aria-label="Track switcher"
               >
-                {t("nav", "govt", lang)}
-              </button>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleTrackSwitch("private")}
-                className={cn(
-                  "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
-                  activeTrack === "private"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900",
-                )}
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleTrackSwitch("government")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                    activeTrack === "government"
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900",
+                  )}
+                >
+                  {t("nav", "govt", lang)}
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleTrackSwitch("private")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                    activeTrack === "private"
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900",
+                  )}
+                >
+                  {t("nav", "private", lang)}
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/settings"
+                title="Change tracks in Settings"
+                className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-xs font-medium text-slate-800 hover:border-[#1d4ed8]"
               >
-                {t("nav", "private", lang)}
-              </button>
-            </div>
+                {activeTrack === "private" ? t("nav", "private", lang) : t("nav", "govt", lang)}
+              </Link>
+            )}
           </div>
 
           {/* Language Toggle */}
@@ -358,6 +378,7 @@ export function AppShell({
                 pathname={pathname}
                 lang={lang}
                 isAdmin={isAdmin}
+                tracks={selectedTracks}
                 onNavigate={() => setMoreOpen(false)}
               />
             </div>

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { createClient, getAuthContext } from "@/lib/supabase/server";
-import { TestsListClient } from "@/components/TestsListClient";
+import { TestsListClient, type TestWithCount } from "@/components/TestsListClient";
 import { t } from "@/lib/i18n";
-import type { Lang, TestSummary } from "@/lib/types";
+import type { Lang, TestSummary, Track } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +14,15 @@ export default async function TestsPage({
   const sp = await searchParams;
   const { userId, profile } = await getAuthContext();
   const lang: Lang = profile?.preferred_lang === "hi" ? "hi" : "en";
+  const tracks: Track[] =
+    Array.isArray(profile?.tracks) && profile.tracks.length > 0
+      ? (profile.tracks as Track[])
+      : ["government"];
+  const wantsGovt = tracks.includes("government");
+  const wantsPrivate = tracks.includes("private");
   const supabase = await createClient();
 
-  let tests: TestSummary[] = [];
+  let tests: TestWithCount[] = [];
   let recentAttempts: Array<{
     id: string;
     mode: string;
@@ -28,13 +34,28 @@ export default async function TestsPage({
   if (supabase) {
     let query = supabase
       .from("tests")
-      .select("*")
+      .select("*, test_questions(count)")
       .eq("status", "published")
       .order("created_at", { ascending: false });
     if (sp.exam) query = query.eq("exam_id", sp.exam);
     if (sp.kind) query = query.eq("kind", sp.kind);
     const { data } = await query;
-    tests = (data ?? []) as TestSummary[];
+
+    const rawTests = (data ?? []) as Array<
+      TestSummary & { test_questions?: Array<{ count: number }> }
+    >;
+
+    tests = rawTests
+      .filter((item) => {
+        if (sp.exam || (wantsGovt && wantsPrivate)) return true;
+        if (wantsGovt) return item.exam_id !== null;
+        if (wantsPrivate) return item.exam_id === null;
+        return true;
+      })
+      .map((item) => ({
+        ...item,
+        question_count: item.test_questions?.[0]?.count ?? 0,
+      }));
 
     if (userId) {
       const { data: atts } = await supabase
@@ -54,7 +75,7 @@ export default async function TestsPage({
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{t("nav", "tests", lang)}</h1>
         <p className="text-sm text-slate-600 mt-0.5">
-          Mock, sectional, daily quiz, and Virtual Exam simulation with server-authoritative timing.
+          Exact question count and timer are shown on every card. Filtered to your selected track(s).
         </p>
       </div>
 

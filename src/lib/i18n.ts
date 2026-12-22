@@ -29,6 +29,8 @@ export const UI_STRINGS = {
     bookmarks: { en: "Bookmarks", hi: "बुकमार्क" },
     planner: { en: "Planner", hi: "योजना" },
     currentAffairs: { en: "Current Affairs", hi: "करेंट अफेयर्स" },
+    newspaper: { en: "Daily Newspaper", hi: "दैनिक अखबार" },
+    lectures: { en: "Lectures", hi: "लेक्चर" },
     jobs: { en: "Jobs & Notices", hi: "नौकरियाँ व सूचनाएँ" },
     writing: { en: "Writing", hi: "लेखन अभ्यास" },
     typing: { en: "Typing", hi: "टाइपिंग" },
