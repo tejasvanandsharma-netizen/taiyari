@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, CheckCircle2, Minus, Plus } from "lucide-react";
+import { Bookmark, CheckCircle2, Download, ExternalLink, Minus, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { t, tr } from "@/lib/i18n";
 import type { Lang, Material } from "@/lib/types";
@@ -71,28 +71,59 @@ export function LibraryReader({
     setTimeout(() => setNoteSaved(false), 1500);
   };
 
+  const markdownText = tr(material.body_md, lang);
+  const externalUrl = material.external_url?.trim() || "";
+  const isPdfUrl =
+    Boolean(externalUrl) &&
+    (/\.pdf(\?|#|$)/i.test(externalUrl) || externalUrl.includes("/storage/v1/object/public/materials/"));
+
   return (
     <div className="space-y-6">
       {/* Reader Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-slate-500 mr-1">Text</span>
-          <button
-            type="button"
-            onClick={() => setFontScale((s) => Math.max(0.85, Number((s - 0.1).toFixed(2))))}
-            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
-            aria-label="Decrease font size"
-          >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setFontScale((s) => Math.min(1.35, Number((s + 0.1).toFixed(2))))}
-            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
-            aria-label="Increase font size"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
+          {!isPdfUrl && (
+            <>
+              <span className="text-xs text-slate-500 mr-1">Text</span>
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.max(0.85, Number((s - 0.1).toFixed(2))))}
+                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                aria-label="Decrease font size"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setFontScale((s) => Math.min(1.35, Number((s + 0.1).toFixed(2))))}
+                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"
+                aria-label="Increase font size"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+          {isPdfUrl && (
+            <>
+              <a
+                href={externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1d4ed8] text-white text-xs font-medium hover:bg-[#1e40af]"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Open fullscreen
+              </a>
+              <a
+                href={externalUrl}
+                download
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download PDF
+              </a>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -123,14 +154,60 @@ export function LibraryReader({
         </div>
       </div>
 
-      {/* Article */}
-      <article className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 max-w-[70ch]">
-        <h1 className="text-2xl font-bold text-slate-900 mb-4">{tr(material.title, lang)}</h1>
-        <div style={{ fontSize: `${fontScale}rem` }}>
-          <MarkdownView content={tr(material.body_md, lang)} />
-        </div>
+      {/* Article / Embedded PDF Reader */}
+      <article
+        className={`bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 ${
+          isPdfUrl ? "max-w-5xl" : "max-w-[70ch]"
+        }`}
+      >
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-4">{tr(material.title, lang)}</h1>
 
-        <footer className="mt-8 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        {isPdfUrl && (
+          <div className="mb-5 space-y-2">
+            <iframe
+              src={externalUrl}
+              title={tr(material.title, lang)}
+              className="w-full h-[78vh] min-h-[520px] rounded-xl border border-slate-200 bg-slate-50"
+            />
+            <p className="text-[11px] text-slate-500">
+              If your mobile browser doesn&apos;t preview PDFs inline, tap{" "}
+              <a
+                href={externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1d4ed8] underline"
+              >
+                Open fullscreen
+              </a>{" "}
+              or{" "}
+              <a href={externalUrl} download className="text-[#1d4ed8] underline">
+                Download PDF
+              </a>
+              .
+            </p>
+          </div>
+        )}
+
+        {!isPdfUrl && externalUrl && (
+          <div className="mb-4">
+            <a
+              href={externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1d4ed8] text-white text-sm font-medium hover:bg-[#1e40af]"
+            >
+              Open resource ({t("common", "externalSite", lang)}) <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+        )}
+
+        {markdownText && (
+          <div style={{ fontSize: `${fontScale}rem` }}>
+            <MarkdownView content={markdownText} />
+          </div>
+        )}
+
+        <footer className="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <div>
             <strong>{t("common", "source", lang)}:</strong> {material.source} ·{" "}
             <strong>{t("common", "licence", lang)}:</strong> {material.licence}
@@ -141,7 +218,11 @@ export function LibraryReader({
       </article>
 
       {/* Personal Notes */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 max-w-[70ch] space-y-3">
+      <section
+        className={`bg-white border border-slate-200 rounded-2xl p-5 space-y-3 ${
+          isPdfUrl ? "max-w-5xl" : "max-w-[70ch]"
+        }`}
+      >
         <h2 className="text-sm font-semibold text-slate-900">Your personal notes</h2>
         <textarea
           rows={4}

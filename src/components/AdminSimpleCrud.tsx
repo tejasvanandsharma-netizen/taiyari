@@ -76,7 +76,7 @@ export function AdminSimpleCrud({
       }
 
       setUrl(data.publicUrl);
-      setSubKind("link");
+      setSubKind("ebook");
       if (!titleEn.trim()) setTitleEn(file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "));
       setMsg(`PDF uploaded (${(file.size / (1024 * 1024)).toFixed(1)} MB)! Fill Source & Licence, then click Save.`);
     } catch {
