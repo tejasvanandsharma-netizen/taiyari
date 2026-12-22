@@ -44,23 +44,46 @@ export function AdminSimpleCrud({
     if (!file) return;
     setUploadingPdf(true);
     setErr(null);
+    setMsg(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/admin/upload-pdf", { method: "POST", body: fd });
+      // 1. Request signed upload URL (tiny JSON — works for up to 25 MB on Vercel Hobby)
+      const res = await fetch("/api/admin/upload-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          sizeBytes: file.size,
+          contentType: file.type || "application/pdf",
+        }),
+      });
       const data = await res.json();
-      if (!res.ok) {
-        setErr(data.error ?? "PDF upload failed.");
-      } else {
-        setUrl(data.url);
-        setSubKind("link");
-        if (!titleEn.trim()) setTitleEn(file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "));
-        setMsg(`PDF uploaded (${(data.sizeBytes / (1024 * 1024)).toFixed(1)} MB). Add Source/Licence and click Save.`);
+      if (!res.ok || !data.path || !data.token) {
+        setErr(data.error ?? "Could not start PDF upload.");
+        return;
       }
+
+      // 2. Upload PDF directly from browser to Supabase Storage
+      const supabase = createClient();
+      const { error: uploadErr } = await supabase.storage
+        .from("materials")
+        .uploadToSignedUrl(data.path, data.token, file, {
+          contentType: "application/pdf",
+        });
+
+      if (uploadErr) {
+        setErr(`Upload failed: ${uploadErr.message}`);
+        return;
+      }
+
+      setUrl(data.publicUrl);
+      setSubKind("link");
+      if (!titleEn.trim()) setTitleEn(file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " "));
+      setMsg(`PDF uploaded (${(file.size / (1024 * 1024)).toFixed(1)} MB)! Fill Source & Licence, then click Save.`);
     } catch {
       setErr("Network error while uploading PDF.");
     } finally {
       setUploadingPdf(false);
+      e.target.value = "";
     }
   };
 

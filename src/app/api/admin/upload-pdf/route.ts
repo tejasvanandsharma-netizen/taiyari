@@ -6,6 +6,11 @@ export const dynamic = "force-dynamic";
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024; // 25 MB safety cap inside 1 GB Supabase Storage free tier
 
+/**
+ * Issues a short-lived signed upload URL so PDFs upload directly from the
+ * admin browser to Supabase Storage — bypassing Next.js proxy & Vercel's
+ * 4.5 MB serverless body size limit.
+ */
 export async function POST(request: Request) {
   const supabase = await createClient();
   if (!supabase) {
@@ -33,43 +38,44 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY is missing." }, { status: 503 });
   }
 
-  let formData: FormData;
+  let body: { filename?: string; sizeBytes?: number; contentType?: string };
   try {
-    formData = await request.formData();
+    body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid upload payload." }, { status: 400 });
+    return NextResponse.json({ error: "Invalid request JSON." }, { status: 400 });
   }
 
-  const file = formData.get("file");
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Please select a PDF file." }, { status: 400 });
-  }
-  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+  const filename = String(body.filename ?? "").trim();
+  const sizeBytes = Number(body.sizeBytes ?? 0);
+  if (!filename || !filename.toLowerCase().endsWith(".pdf")) {
     return NextResponse.json({ error: "Only PDF files are allowed." }, { status: 400 });
   }
-  if (file.size > MAX_PDF_BYTES) {
-    return NextResponse.json({ error: "PDF exceeds 25 MB limit (free tier safety)." }, { status: 400 });
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_PDF_BYTES) {
+    return NextResponse.json(
+      { error: "PDF size must be between 1 byte and 25 MB (free tier safety)." },
+      { status: 400 },
+    );
   }
 
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80);
   const path = `pdfs/${Date.now()}-${safeName}`;
-  const buffer = Buffer.from(await file.arrayBuffer());
 
-  const { error: uploadErr } = await admin.storage
+  const { data: signed, error: signErr } = await admin.storage
     .from("materials")
-    .upload(path, buffer, {
-      contentType: "application/pdf",
-      upsert: false,
-    });
+    .createSignedUploadUrl(path);
 
-  if (uploadErr) {
-    return NextResponse.json({ error: uploadErr.message }, { status: 500 });
+  if (signErr || !signed) {
+    return NextResponse.json(
+      { error: signErr?.message ?? "Could not prepare upload URL." },
+      { status: 500 },
+    );
   }
 
   const { data: publicData } = admin.storage.from("materials").getPublicUrl(path);
   return NextResponse.json({
-    url: publicData.publicUrl,
     path,
-    sizeBytes: file.size,
+    token: signed.token,
+    signedUrl: signed.signedUrl,
+    publicUrl: publicData.publicUrl,
   });
 }
