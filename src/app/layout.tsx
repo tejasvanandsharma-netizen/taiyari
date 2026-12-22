@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import { APP_NAME } from "@/lib/config";
 import "./globals.css";
@@ -35,11 +36,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" data-theme="indigo" suppressHydrationWarning className={`${inter.variable} ${devanagari.variable}`}>
-      <head>
-        <meta name="darkreader-lock" />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
-      <body className="font-sans antialiased bg-[var(--canvas)] text-[var(--text)] min-h-screen">
+      <body suppressHydrationWarning className="font-sans antialiased bg-[var(--canvas)] text-[var(--text)] min-h-screen">
+        <Script id="taiyari-theme-init" strategy="beforeInteractive">
+          {THEME_INIT_SCRIPT}
+        </Script>
         {children}
       </body>
     </html>
