@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { deleteAccountAction } from "@/app/actions";
 import type { Exam, Lang, Profile, Track } from "@/lib/types";
 import { tr } from "@/lib/i18n";
+import { ThemeSettingsGrid } from "@/components/ThemeProvider";
 
 export function SettingsClient({
   profile,
@@ -115,6 +116,16 @@ export function SettingsClient({
 
   return (
     <div className="space-y-6 max-w-2xl">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Appearance &amp; Theme</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Choose from 5 calm light color palettes or standard Dark Mode for night study.
+          </p>
+        </div>
+        <ThemeSettingsGrid />
+      </div>
+
       <form onSubmit={saveProfile} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
         <h2 className="text-base font-semibold text-slate-900">Profile &amp; Study Preferences</h2>
         <div className="text-xs text-slate-500">Account email: {email ?? "—"} · Role: {profile.role}</div>

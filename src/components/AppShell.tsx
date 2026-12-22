@@ -26,11 +26,14 @@ import {
   X,
   Home,
   LogOut,
+  GraduationCap,
+  ScrollText,
 } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
 import { t } from "@/lib/i18n";
 import type { Lang, Profile, Track } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ThemePickerButton } from "@/components/ThemeProvider";
 import {
   logoutAction,
   updateActiveTrackAction,
@@ -52,7 +55,7 @@ const PRIMARY_NAV: NavItem[] = [
   { href: "/tests", labelKey: "tests", icon: ClipboardList },
   { href: "/pyq", labelKey: "pyq", icon: History, trackOnly: "government" },
   { href: "/library", labelKey: "library", icon: BookOpen },
-  { href: "/lectures", labelKey: "lectures", icon: FileText },
+  { href: "/lectures", labelKey: "lectures", icon: GraduationCap },
   { href: "/tutor", labelKey: "tutor", icon: Sparkles },
 ];
 
@@ -62,7 +65,7 @@ const SECONDARY_NAV: NavItem[] = [
   { href: "/bookmarks", labelKey: "bookmarks", icon: Bookmark },
   { href: "/planner", labelKey: "planner", icon: Calendar },
   { href: "/current-affairs", labelKey: "currentAffairs", icon: Newspaper, trackOnly: "government" },
-  { href: "/newspaper", labelKey: "newspaper", icon: Newspaper, trackOnly: "government" },
+  { href: "/newspaper", labelKey: "newspaper", icon: ScrollText, trackOnly: "government" },
   { href: "/jobs", labelKey: "jobs", icon: Briefcase, trackOnly: "government" },
   { href: "/writing", labelKey: "writing", icon: FileText, trackOnly: "government" },
   { href: "/typing", labelKey: "typing", icon: Keyboard },
@@ -277,8 +280,9 @@ export function AppShell({
             )}
           </div>
 
-          {/* Language Toggle */}
+          {/* Theme Picker + Language Toggle */}
           <div className="flex items-center gap-2">
+            <ThemePickerButton />
             <div
               className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
               role="group"

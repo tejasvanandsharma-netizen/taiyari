@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, ClipboardList, Code2, Landmark, Sparkles, ShieldCheck } from "lucide-react";
 import { APP_NAME, getSetupStatus } from "@/lib/config";
+import { ThemePickerButton } from "@/components/ThemeProvider";
 
 export default function LandingPage() {
   const setup = getSetupStatus();
@@ -13,6 +14,7 @@ export default function LandingPage() {
             {APP_NAME}
           </Link>
           <div className="flex items-center gap-2">
+            <ThemePickerButton />
             <Link
               href="/login"
               className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"

@@ -20,7 +20,13 @@ export const metadata: Metadata = {
   title: `${APP_NAME} — Free Exam Preparation (Hindi & English)`,
   description:
     "Completely free, ad-free exam preparation platform for Indian government and private-track aspirants.",
+  // Tells Dark Reader extension not to mutate <svg>/DOM since the app has its own native Dark Mode
+  other: {
+    "darkreader-lock": "",
+  },
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('taiyari_theme_v1')||'indigo';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t==='dark'?'dark':'light';}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -28,8 +34,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${devanagari.variable}`}>
-      <body className="font-sans antialiased bg-[#f8f9fa] text-[#1e293b] min-h-screen">
+    <html lang="en" data-theme="indigo" suppressHydrationWarning className={`${inter.variable} ${devanagari.variable}`}>
+      <head>
+        <meta name="darkreader-lock" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="font-sans antialiased bg-[var(--canvas)] text-[var(--text)] min-h-screen">
         {children}
       </body>
     </html>
